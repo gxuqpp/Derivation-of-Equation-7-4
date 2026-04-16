@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>式7-4 推导 · 副簧切入偏频不变</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700&family=JetBrains+Mono:wght@300;400;600;700&display=swap');
+
+:root{
+  --bg:     #0b0f1a;
+  --panel:  #111827;
+  --card:   #1a2234;
+  --border: #2a3a55;
+  --gold:   #f0b429;
+  --gold2:  #ffd166;
+  --blue:   #60a5fa;
+  --cyan:   #38bdf8;
+  --green:  #34d399;
+  --red:    #f87171;
+  --purple: #c084fc;
+  --text:   #e2e8f0;
+  --muted:  #7c94b1;
+  --dim:    #1e2d45;
+  --highlight: rgba(240,180,41,0.12);
+  --step-active: rgba(96,165,250,0.10);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Noto Serif SC',serif;
+  background:var(--bg);
+  color:var(--text);
+  font-size:20px;
+  line-height:1.75;
+  display:flex;flex-direction:column;
+}
+
+/* ─── HEADER ─── */
+.hdr{
+  background:linear-gradient(90deg,#0b0f1a 0%,#0f1e38 50%,#0b0f1a 100%);
+  border-bottom:1px solid var(--border);
+  padding:14px 28px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.hdr-left{display:flex;flex-direction:column;gap:3px}
+.hdr-title{font-size:21px;font-weight:700;color:var(--text);letter-spacing:.02em}
+.hdr-sub{font-size:18px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.hdr-formula{font-size:16px;
+  background:rgba(240,180,41,0.12);
+  border:1px solid rgba(240,180,41,0.4);
+  border-radius:8px;padding:6px 16px;
+  font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600;
+  color:var(--gold);letter-spacing:.04em;
+}
+
+/* ─── MAIN LAYOUT ─── */
+.main{
+  display:grid;
+  grid-template-columns:1fr 420px;
+  flex:1;overflow:hidden;
+}
+
+/* ─── LEFT: Steps ─── */
+.steps-pane{
+  overflow-y:auto;
+  padding:20px 24px;
+  scroll-behavior:smooth;
+}
+.steps-pane::-webkit-scrollbar{width:5px}
+.steps-pane::-webkit-scrollbar-track{background:var(--bg)}
+.steps-pane::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Step card */
+.step{
+  border:1px solid var(--border);
+  border-radius:12px;
+  margin-bottom:16px;
+  background:var(--panel);
+  transition:all .35s;
+  overflow:hidden;
+}
+.step.active{
+  border-color:var(--blue);
+  background:var(--step-active);
+  box-shadow:0 0 0 1px rgba(96,165,250,.2),0 8px 32px rgba(0,0,0,.4);
+}
+.step.done{border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.04)}
+.step.future{opacity:.45}
+
+.step-header{
+  display:flex;align-items:center;gap:14px;
+  padding:14px 18px 12px;
+  cursor:pointer;user-select:none;
+}
+.step-num{
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;
+  flex-shrink:0;
+  border:1.5px solid var(--border);color:var(--muted);background:var(--bg);
+  transition:all .3s;
+}
+.step.active .step-num{border-color:var(--blue);color:var(--blue);background:rgba(96,165,250,.12)}
+.step.done .step-num{border-color:var(--green);color:var(--green);background:rgba(52,211,153,.10)}
+
+.step-title{font-size:19px;font-weight:700;color:var(--muted);transition:color .3s}
+.step.active .step-title{color:var(--text)}
+.step.done .step-title{color:var(--green)}
+
+.step-body{
+  padding:0 20px;
+  max-height:0;overflow:hidden;
+  transition:max-height .4s ease,padding .3s;
+}
+.step.active .step-body,.step.done .step-body{max-height:900px;padding:0 20px 20px}
+
+/* ─── Step content styles ─── */
+.explain{font-size:19px;line-height:1.9;color:var(--text);margin-bottom:14px}
+.explain strong{color:var(--gold);font-weight:700}
+.explain em{color:var(--cyan);font-style:normal}
+
+/* Equation box */
+.eq-box{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-left:3px solid var(--gold);
+  border-radius:0 8px 8px 0;
+  padding:14px 18px;
+  margin:12px 0;
+  font-family:'JetBrains Mono',monospace;
+  font-size:19px;
+  line-height:2.1;
+}
+.eq-box.blue{border-left-color:var(--blue)}
+.eq-box.green{border-left-color:var(--green)}
+.eq-box.red{border-left-color:var(--red)}
+.eq-box.purple{border-left-color:var(--purple)}
+
+.eq-line{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.eq-line:last-child{margin-bottom:0}
+.eq-lbl{font-size:16px;color:var(--muted);min-width:28px;text-align:right;flex-shrink:0}
+.eq{color:var(--text);font-size:19px}
+.eq .hi{color:var(--gold);font-weight:700}
+.eq .blu{color:var(--blue)}
+.eq .grn{color:var(--green)}
+.eq .red{color:var(--red)}
+.eq .pur{color:var(--purple)}
+.eq .muted{color:var(--muted)}
+
+/* Fraction display */
+.fr{
+  display:inline-flex;flex-direction:column;align-items:center;
+  vertical-align:middle;margin:0 3px;
+  font-size:17px;
+}
+.fr .num{border-bottom:1px solid currentColor;padding:0 4px;line-height:1.4}
+.fr .den{padding:0 4px;line-height:1.4}
+
+/* Condition box */
+.cond-box{
+  display:flex;gap:10px;
+  background:rgba(96,165,250,.06);
+  border:1px solid rgba(96,165,250,.25);
+  border-radius:8px;padding:12px 15px;margin:12px 0;
+}
+.cond-box.green2{background:rgba(52,211,153,.06);border-color:rgba(52,211,153,.25)}
+.cond-icon{font-size:25px;flex-shrink:0;margin-top:1px}
+.cond-text{font-size:18px;line-height:1.85;color:var(--text)}
+
+/* KEY formula (final reveal) */
+.key-formula{
+  background:linear-gradient(135deg,rgba(240,180,41,.12),rgba(240,209,102,.08));
+  border:2px solid var(--gold);
+  border-radius:12px;
+  padding:20px 24px;
+  margin:16px 0;
+  text-align:center;
+}
+.key-formula .kf-label{font-size:16px;font-family:'JetBrains Mono',monospace;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+.key-formula .kf-eq{
+  font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;
+  color:var(--gold2);letter-spacing:.04em;
+  padding:8px 0;
+}
+.key-formula .kf-note{font-size:17px;color:var(--muted);margin-top:8px}
+
+/* Note bar */
+.note{
+  background:rgba(192,132,252,.07);
+  border-left:3px solid var(--purple);
+  border-radius:0 6px 6px 0;
+  padding:10px 14px;
+  font-size:17px;
+  color:var(--muted);
+  margin-top:12px;
+  line-height:1.7;
+}
+.note strong{color:var(--purple)}
+
+/* Derivation step with animation */
+.derive-step{
+  display:flex;align-items:flex-start;gap:10px;
+  margin-bottom:10px;
+  opacity:0;transform:translateY(8px);
+  transition:opacity .4s,transform .4s;
+}
+.derive-step.show{opacity:1;transform:none}
+.ds-icon{
+  width:22px;height:22px;border-radius:50%;
+  background:var(--gold);color:#0b0f1a;
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;flex-shrink:0;margin-top:2px;
+}
+.ds-content{font-family:'JetBrains Mono',monospace;font-size:18px;line-height:1.9}
+
+/* ─── RIGHT: Canvas pane ─── */
+.canvas-pane{
+  border-left:1px solid var(--border);
+  background:var(--panel);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+.canvas-title{font-size:15px;
+  padding:12px 16px;
+  font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--muted);border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.canvas-wrap{flex:1;position:relative;overflow:hidden}
+canvas{display:block}
+.canvas-legend{
+  padding:10px 16px;border-top:1px solid var(--border);
+  display:flex;flex-wrap:wrap;gap:12px;flex-shrink:0;
+}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:16px;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.leg-line{width:20px;height:2.5px;flex-shrink:0}
+
+/* ─── BOTTOM NAV ─── */
+.nav-bar{
+  border-top:1px solid var(--border);
+  background:var(--panel);
+  padding:12px 28px;
+  display:flex;align-items:center;gap:16px;
+  flex-shrink:0;
+}
+.nav-btn{font-size:16px;
+  padding:9px 22px;border:none;border-radius:7px;
+  font-size:18px;font-weight:700;cursor:pointer;
+  font-family:'Noto Serif SC',serif;
+  transition:all .15s;
+}
+.nav-btn.prev{background:var(--card);color:var(--muted);border:1px solid var(--border)}
+.nav-btn.prev:hover:not(:disabled){background:var(--dim);color:var(--text)}
+.nav-btn.prev:disabled{opacity:.3;cursor:default}
+.nav-btn.next{background:var(--blue);color:#0b0f1a}
+.nav-btn.next:hover:not(:disabled){background:#93c5fd}
+.nav-btn.next:disabled{opacity:.3;cursor:default}
+
+.progress{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:3px;transition:width .4s}
+.step-counter{font-family:'JetBrains Mono',monospace;font-size:17px;color:var(--muted);min-width:60px;text-align:right}
+user-select: none
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-title">式7-4 推导过程 · 副簧切入使偏频不变</div>
+    <div class="hdr-sub">《汽车设计》第6版 §7.3 · 第一种设计方法</div>
+  </div>
+  <div class="hdr-formula">c<sub>a</sub>/c<sub>m</sub> = √λ − 1</div>
+</div>
+
+<div class="main">
+
+<!-- ════════ LEFT: Step-by-step derivation ════════ -->
+<div class="steps-pane" id="stepsPane">
+
+<!-- STEP 1: Problem Setup -->
+<div class="step active" id="s1">
+  <div class="step-header" onclick="toggleStep(1)">
+    <div class="step-num">1</div>
+    <div class="step-title">问题背景 · 为什么需要变刚度悬架？</div>
+  </div>
+  <div class="step-body">
+    <div class="explain">
+      对于<strong>前后轴荷差异大</strong>的车辆（如货车），满载载荷 F<sub>∞</sub> 远大于空载载荷 F<sub>0</sub>。
+      设载荷比 <strong>λ = F<sub>∞</sub>/F<sub>0</sub></strong>，货车后轴 λ 可达 4 倍以上。
+    </div>
+    <div class="eq-box red">
+      <div class="eq-line">
+        <span class="eq-lbl">问题</span>
+        <span class="eq">若采用<span class="red">线性弹簧</span>（刚度 c 恒定）：</span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl"></span>
+        <span class="eq">
+          空载偏频 n<sub>0</sub> = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>·√(c·g/F<sub>0</sub>)
+        </span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl"></span>
+        <span class="eq">
+          满载偏频 n<sub>∞</sub> = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>·√(c·g/F<sub>∞</sub>)
+        </span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl"></span>
+        <span class="eq">
+          比值 n<sub>0</sub>/n<sub>∞</sub> = √(F<sub>∞</sub>/F<sub>0</sub>) = <span class="red">√λ ≈ 2（当λ=4时）</span>
+        </span>
+      </div>
+    </div>
+    <div class="explain">
+      空载偏频是满载偏频的 <strong>√λ 倍</strong>，当 λ=4 时空载偏频是满载的 2 倍，导致空载行驶平顺性极差。
+    </div>
+    <div class="note">
+      <strong>解决思路：</strong>采用<strong>主副双弹簧变刚度悬架</strong>。
+      主弹簧 c<sub>m</sub> 始终工作；副弹簧 c<sub>a</sub> 在载荷超过切入值 F<sub>K</sub> 后才起作用。
+      设计目标：使空载与满载偏频尽量接近。
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2: Physical Model -->
+<div class="step future" id="s2">
+  <div class="step-header" onclick="toggleStep(2)">
+    <div class="step-num">2</div>
+    <div class="step-title">主副双弹簧悬架物理模型</div>
+  </div>
+  <div class="step-body">
+    <div class="explain">
+      设主弹簧刚度为 <em>c<sub>m</sub></em>，副弹簧刚度为 <em>c<sub>a</sub></em>，副簧切入载荷为 <em>F<sub>K</sub></em>。
+      弹性力 F 与悬架挠度 f 的关系（F-f 特性曲线）分两段：
+    </div>
+    <div class="eq-box blue">
+      <div class="eq-line">
+        <span class="eq-lbl">段①</span>
+        <span class="eq"><span class="blu">0 ≤ F ≤ F<sub>K</sub></span>　仅主弹簧工作，斜率（刚度）= c<sub>m</sub></span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl"></span>
+        <span class="eq">f = F/c<sub>m</sub>　　切入点：f<sub>K</sub> = F<sub>K</sub>/c<sub>m</sub></span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl">段②</span>
+        <span class="eq"><span class="grn">F > F<sub>K</sub></span>　主副弹簧共同工作，总刚度 = c<sub>m</sub> + c<sub>a</sub></span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl"></span>
+        <span class="eq">f = f<sub>K</sub> + (F−F<sub>K</sub>)/(c<sub>m</sub>+c<sub>a</sub>)</span>
+      </div>
+    </div>
+    <div class="explain">
+      典型工况：
+      <strong>空载</strong> F<sub>0</sub> ≤ F<sub>K</sub>（仅主簧），
+      <strong>满载</strong> F<sub>∞</sub> > F<sub>K</sub>（主副共同工作）。
+    </div>
+    <div class="note">
+      <strong>注意：</strong>在切入点 F<sub>K</sub> 处，由于刚度发生突变，
+      从 c<sub>m</sub> 跳变为 c<sub>m</sub>+c<sub>a</sub>，偏频会出现跳变。
+      右图可观察到 F-f 特性曲线在切入点处斜率的变化。
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3: fc and n relationship -->
+<div class="step future" id="s3">
+  <div class="step-header" onclick="toggleStep(3)">
+    <div class="step-num">3</div>
+    <div class="step-title">偏频与等效静挠度的核心关系（式7-1~7-3）</div>
+  </div>
+  <div class="step-body">
+    <div class="explain">
+      悬架偏频 n（固有频率）由弹簧刚度 c 和簧上质量 m 决定（式7-1）：
+    </div>
+    <div class="eq-box">
+      <div class="eq-line">
+        <span class="eq-lbl">式7-1</span>
+        <span class="eq">n = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>·√(c/m)</span>
+      </div>
+    </div>
+    <div class="explain">
+      因为簧上质量 m = F/g（F 为弹簧承受的载荷），代入后：
+    </div>
+    <div class="eq-box">
+      <div class="eq-line">
+        <span class="eq-lbl"></span>
+        <span class="eq">n = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>·√(c·g/F) = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>·√(<span class="fr"><span class="num">g</span><span class="den">F/c</span></span>)</span>
+      </div>
+    </div>
+    <div class="explain">
+      定义<strong>等效静挠度</strong>（与偏频一一对应）：
+    </div>
+    <div class="eq-box" style="border-left-color:var(--cyan)">
+      <div class="eq-line">
+        <span class="eq-lbl" style="color:var(--cyan)">★ 定义</span>
+        <span class="eq"><span class="hi">f<sub>c</sub> = F/c</span>　（等效静挠度，mm）</span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl">式7-3</span>
+        <span class="eq">n = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>·√(g/f<sub>c</sub>) = √(<span class="hi">250/f<sub>c</sub></span>)　（f<sub>c</sub> 单位 mm，n 单位 Hz）</span>
+      </div>
+    </div>
+    <div class="cond-box">
+      <div class="cond-icon">💡</div>
+      <div class="cond-text">
+        <strong style="color:var(--cyan)">关键结论：</strong>
+        等效静挠度 f<sub>c</sub> = F/c 完全决定偏频 n。<br>
+        <strong>两工况偏频相等 ⟺ 两工况等效静挠度相等</strong>：<br>
+        n<sub>A</sub> = n<sub>B</sub> ⟺ F<sub>A</sub>/c<sub>A</sub> = F<sub>B</sub>/c<sub>B</sub>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 4: Condition A -->
+<div class="step future" id="s4">
+  <div class="step-header" onclick="toggleStep(4)">
+    <div class="step-num">4</div>
+    <div class="step-title">设计条件 A · 切入后偏频 = 空载偏频</div>
+  </div>
+  <div class="step-body">
+    <div class="explain">
+      <strong>设计条件 A：</strong>副簧刚开始起作用（载荷为 F<sub>K</sub>，此刻两弹簧共同工作，刚度 = c<sub>m</sub>+c<sub>a</sub>）时的偏频，
+      等于<strong>空载时</strong>（仅主簧，刚度 = c<sub>m</sub>）的偏频。
+    </div>
+    <div class="cond-box">
+      <div class="cond-icon">📌</div>
+      <div class="cond-text">
+        条件 A：n（切入后，F<sub>K</sub>）= n（空载，F<sub>0</sub>）
+      </div>
+    </div>
+    <div class="explain">利用"等效静挠度相等"转化：</div>
+    <div class="eq-box blue">
+      <div class="eq-line">
+        <span class="eq-lbl">切入后</span>
+        <span class="eq">f<sub>c</sub> = <span class="fr"><span class="num">F<sub>K</sub></span><span class="den">c<sub>m</sub>+c<sub>a</sub></span></span></span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl">空　载</span>
+        <span class="eq">f<sub>c</sub> = <span class="fr"><span class="num">F<sub>0</sub></span><span class="den">c<sub>m</sub></span></span></span>
+      </div>
+      <div class="eq-line" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">
+        <span class="eq-lbl" style="color:var(--blue)">条件A</span>
+        <span class="eq">
+          <span class="blu"><span class="fr"><span class="num">F<sub>K</sub></span><span class="den">c<sub>m</sub>+c<sub>a</sub></span></span> = <span class="fr"><span class="num">F<sub>0</sub></span><span class="den">c<sub>m</sub></span></span></span>
+          　⋯⋯ 方程 <span class="hi">(1)</span>
+        </span>
+      </div>
+    </div>
+    <div class="explain">
+      整理方程 (1)，得 F<sub>K</sub> 用 F<sub>0</sub> 和刚度比表示：
+    </div>
+    <div class="eq-box">
+      <div class="eq-line">
+        <span class="eq-lbl">(1')</span>
+        <span class="eq">c<sub>m</sub>·F<sub>K</sub> = F<sub>0</sub>·(c<sub>m</sub>+c<sub>a</sub>)　⟹　F<sub>K</sub> = F<sub>0</sub>·<span class="fr"><span class="num">c<sub>m</sub>+c<sub>a</sub></span><span class="den">c<sub>m</sub></span></span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 5: Condition B -->
+<div class="step future" id="s5">
+  <div class="step-header" onclick="toggleStep(5)">
+    <div class="step-num">5</div>
+    <div class="step-title">设计条件 B · 切入前偏频 = 满载偏频</div>
+  </div>
+  <div class="step-body">
+    <div class="explain">
+      <strong>设计条件 B：</strong>副簧即将起作用的前一刻（载荷为 F<sub>K</sub>，仅主簧工作，刚度 = c<sub>m</sub>）的偏频，
+      等于<strong>满载时</strong>（主副共同工作，刚度 = c<sub>m</sub>+c<sub>a</sub>）的偏频。
+    </div>
+    <div class="cond-box green2">
+      <div class="cond-icon">📌</div>
+      <div class="cond-text">
+        条件 B：n（切入前，F<sub>K</sub>）= n（满载，F<sub>∞</sub>）
+      </div>
+    </div>
+    <div class="explain">同样利用"等效静挠度相等"转化：</div>
+    <div class="eq-box green">
+      <div class="eq-line">
+        <span class="eq-lbl">切入前</span>
+        <span class="eq">f<sub>c</sub> = <span class="fr"><span class="num">F<sub>K</sub></span><span class="den">c<sub>m</sub></span></span></span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl">满　载</span>
+        <span class="eq">f<sub>c</sub> = <span class="fr"><span class="num">F<sub>∞</sub></span><span class="den">c<sub>m</sub>+c<sub>a</sub></span></span></span>
+      </div>
+      <div class="eq-line" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">
+        <span class="eq-lbl" style="color:var(--green)">条件B</span>
+        <span class="eq">
+          <span class="grn"><span class="fr"><span class="num">F<sub>K</sub></span><span class="den">c<sub>m</sub></span></span> = <span class="fr"><span class="num">F<sub>∞</sub></span><span class="den">c<sub>m</sub>+c<sub>a</sub></span></span></span>
+          　⋯⋯ 方程 <span class="hi">(2)</span>
+        </span>
+      </div>
+    </div>
+    <div class="explain">整理方程 (2)：</div>
+    <div class="eq-box">
+      <div class="eq-line">
+        <span class="eq-lbl">(2')</span>
+        <span class="eq">(c<sub>m</sub>+c<sub>a</sub>)·F<sub>K</sub> = F<sub>∞</sub>·c<sub>m</sub>　⟹　F<sub>K</sub> = F<sub>∞</sub>·<span class="fr"><span class="num">c<sub>m</sub></span><span class="den">c<sub>m</sub>+c<sub>a</sub></span></span></span>
+      </div>
+    </div>
+    <div class="note">
+      <strong>小结：</strong>现有两个方程：<br>
+      方程 (1')：F<sub>K</sub> = F<sub>0</sub>·(c<sub>m</sub>+c<sub>a</sub>)/c<sub>m</sub>　（从条件A得出）<br>
+      方程 (2')：F<sub>K</sub> = F<sub>∞</sub>·c<sub>m</sub>/(c<sub>m</sub>+c<sub>a</sub>)　（从条件B得出）<br>
+      下一步联立两方程，消去 F<sub>K</sub>，分别求解 F<sub>K</sub> 和刚度比。
+    </div>
+  </div>
+</div>
+
+<!-- STEP 6: Solve for F_K -->
+<div class="step future" id="s6">
+  <div class="step-header" onclick="toggleStep(6)">
+    <div class="step-num">6</div>
+    <div class="step-title">推导副簧切入载荷 F<sub>K</sub></div>
+  </div>
+  <div class="step-body">
+    <div class="explain">
+      令方程 (1') = 方程 (2')（两式均等于 F<sub>K</sub>），联立消去刚度比：
+    </div>
+    <div class="eq-box">
+      <div class="eq-line">
+        <span class="eq-lbl">令</span>
+        <span class="eq">F<sub>0</sub>·<span class="fr"><span class="num">c<sub>m</sub>+c<sub>a</sub></span><span class="den">c<sub>m</sub></span></span> = F<sub>∞</sub>·<span class="fr"><span class="num">c<sub>m</sub></span><span class="den">c<sub>m</sub>+c<sub>a</sub></span></span></span>
+      </div>
+    </div>
+
+    <div class="explain" style="margin-top:10px">
+      两边各乘以 c<sub>m</sub>·(c<sub>m</sub>+c<sub>a</sub>)，再两边乘以 (1')×(2') 方式求 F<sub>K</sub>：
+    </div>
+
+    <div style="padding:6px 0">
+      <div class="derive-step show" id="d6-1">
+        <div class="ds-icon">①</div>
+        <div class="ds-content">
+          将 (1')×(2') 两式相乘：<br>
+          <span style="color:var(--blue)">F<sub>K</sub></span>·<span style="color:var(--green)">F<sub>K</sub></span>
+          = F<sub>0</sub>·<span class="fr" style="font-size:16px"><span class="num">(c<sub>m</sub>+c<sub>a</sub>)</span><span class="den">c<sub>m</sub></span></span>
+          × F<sub>∞</sub>·<span class="fr" style="font-size:16px"><span class="num">c<sub>m</sub></span><span class="den">(c<sub>m</sub>+c<sub>a</sub>)</span></span>
+        </div>
+      </div>
+      <div class="derive-step show" id="d6-2">
+        <div class="ds-icon">②</div>
+        <div class="ds-content">
+          约分消去刚度项（分子分母相同项约去）：<br>
+          F<sub>K</sub>² = F<sub>0</sub> × F<sub>∞</sub>
+        </div>
+      </div>
+      <div class="derive-step show" id="d6-3">
+        <div class="ds-icon">③</div>
+        <div class="ds-content">
+          两边开平方：
+        </div>
+      </div>
+    </div>
+
+    <div class="key-formula" style="background:linear-gradient(135deg,rgba(96,165,250,.1),rgba(56,189,248,.06));border-color:var(--blue)">
+      <div class="kf-label" style="color:var(--blue)">副簧切入载荷</div>
+      <div class="kf-eq" style="color:var(--cyan)">F<sub>K</sub> = √( F<sub>0</sub> · F<sub>∞</sub> )</div>
+      <div class="kf-note">切入载荷等于空载与满载载荷的<strong style="color:var(--cyan)">几何平均值</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 7: Solve for stiffness ratio (THE MAIN FORMULA) -->
+<div class="step future" id="s7">
+  <div class="step-header" onclick="toggleStep(7)">
+    <div class="step-num">7</div>
+    <div class="step-title">推导主副簧刚度比（式7-4）⭐</div>
+  </div>
+  <div class="step-body">
+    <div class="explain">
+      已知方程 (1') 和 (2')，现在将它们<strong>相除</strong>消去 F<sub>K</sub>，直接求刚度比。
+    </div>
+
+    <div class="eq-box" style="border-left-color:var(--purple)">
+      <div class="eq-line">
+        <span class="eq-lbl" style="color:var(--purple)">(2')÷(1')</span>
+        <span class="eq">
+          <span class="fr"><span class="num">(2')　F<sub>K</sub> = F<sub>∞</sub>·c<sub>m</sub>/(c<sub>m</sub>+c<sub>a</sub>)</span><span class="den">(1')　F<sub>K</sub> = F<sub>0</sub>·(c<sub>m</sub>+c<sub>a</sub>)/c<sub>m</sub></span></span>
+        </span>
+      </div>
+    </div>
+
+    <div style="padding:6px 0">
+      <div class="derive-step show" id="d7-1">
+        <div class="ds-icon">①</div>
+        <div class="ds-content">
+          两式相除，F<sub>K</sub> 消去：<br>
+          1 = <span class="fr" style="font-size:16px"><span class="num">F<sub>∞</sub>·c<sub>m</sub>/(c<sub>m</sub>+c<sub>a</sub>)</span><span class="den">F<sub>0</sub>·(c<sub>m</sub>+c<sub>a</sub>)/c<sub>m</sub></span></span>
+          = <span class="fr" style="font-size:16px"><span class="num">F<sub>∞</sub>·c<sub>m</sub>²</span><span class="den">F<sub>0</sub>·(c<sub>m</sub>+c<sub>a</sub>)²</span></span>
+        </div>
+      </div>
+      <div class="derive-step show" id="d7-2">
+        <div class="ds-icon">②</div>
+        <div class="ds-content">
+          整理：(c<sub>m</sub>+c<sub>a</sub>)² = c<sub>m</sub>² · F<sub>∞</sub>/F<sub>0</sub> = c<sub>m</sub>² · <span style="color:var(--gold)">λ</span>
+        </div>
+      </div>
+      <div class="derive-step show" id="d7-3">
+        <div class="ds-icon">③</div>
+        <div class="ds-content">
+          两边除以 c<sub>m</sub>²，再开平方：<br>
+          (c<sub>m</sub>+c<sub>a</sub>) / c<sub>m</sub> = <span style="color:var(--gold)">√λ</span>
+        </div>
+      </div>
+      <div class="derive-step show" id="d7-4">
+        <div class="ds-icon">④</div>
+        <div class="ds-content">
+          整理，两边减去 1：c<sub>a</sub>/c<sub>m</sub> = √λ − 1
+        </div>
+      </div>
+    </div>
+
+    <div class="key-formula">
+      <div class="kf-label">式7-4 · 主副簧刚度比</div>
+      <div class="kf-eq">c<sub>a</sub>/c<sub>m</sub> = √λ − 1</div>
+      <div class="kf-note">
+        其中 <strong style="color:var(--gold)">λ = F<sub>∞</sub>/F<sub>0</sub></strong>（满载/空载载荷比）<br>
+        c<sub>a</sub> = 副簧刚度；c<sub>m</sub> = 主簧刚度
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 8: Verification and Summary -->
+<div class="step future" id="s8">
+  <div class="step-header" onclick="toggleStep(8)">
+    <div class="step-num">8</div>
+    <div class="step-title">验证 · 结论与物理意义</div>
+  </div>
+  <div class="step-body">
+    <div class="explain">
+      以<strong>解放货车后悬架</strong>为例（λ = 4）验证：
+    </div>
+    <div class="eq-box green">
+      <div class="eq-line">
+        <span class="eq-lbl">已知</span>
+        <span class="eq">λ = F<sub>∞</sub>/F<sub>0</sub> = 4，设满载偏频设计为 n<sub>∞</sub> = 1.6 Hz</span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl">式7-4</span>
+        <span class="eq">c<sub>a</sub>/c<sub>m</sub> = √4 − 1 = 2 − 1 = <span class="grn">1</span>（副簧刚度 = 主簧刚度）</span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl">切入载荷</span>
+        <span class="eq">F<sub>K</sub> = √(F<sub>0</sub>·F<sub>∞</sub>) = √(F<sub>0</sub>·4F<sub>0</sub>) = <span class="grn">2F<sub>0</sub></span></span>
+      </div>
+    </div>
+
+    <div class="explain" style="margin-top:12px">验证偏频一致性：</div>
+    <div class="eq-box blue">
+      <div class="eq-line">
+        <span class="eq-lbl">空载 F<sub>0</sub></span>
+        <span class="eq">n<sub>0</sub> = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>√(c<sub>m</sub>g/F<sub>0</sub>)　← 设此为基准频率 n*</span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl">切入后 F<sub>K</sub></span>
+        <span class="eq">n = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>√<span class="fr"><span class="num">(c<sub>m</sub>+c<sub>a</sub>)g</span><span class="den">F<sub>K</sub></span></span> = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>√<span class="fr"><span class="num">2c<sub>m</sub>·g</span><span class="den">2F<sub>0</sub></span></span> = <span class="blu">n*</span>　✓</span>
+      </div>
+      <div class="eq-line">
+        <span class="eq-lbl">满载 F<sub>∞</sub></span>
+        <span class="eq">n<sub>∞</sub> = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>√<span class="fr"><span class="num">(c<sub>m</sub>+c<sub>a</sub>)g</span><span class="den">F<sub>∞</sub></span></span> = <span class="fr"><span class="num">1</span><span class="den">2π</span></span>√<span class="fr"><span class="num">2c<sub>m</sub>·g</span><span class="den">4F<sub>0</sub></span></span> = <span class="fr"><span class="num">n*</span><span class="den">√2</span></span> ≈ <span class="blu">0.707 n*</span></span>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:12px">
+      <strong>物理意义与特点：</strong><br>
+      · 空载偏频 n<sub>0</sub> = n*，满载偏频 n<sub>∞</sub> = n*/√2 ≈ 0.707n*<br>
+      · 变化范围从 n* → n*/√2，远小于线性弹簧的 n* → n*/√λ = n*/2<br>
+      · 但在副簧切入点 F<sub>K</sub> 前后，偏频仍有跳变（从 n<sub>0</sub> 跳到 n<sub>0</sub>/√((c<sub>m</sub>+c<sub>a</sub>)/c<sub>m</sub>) × √(F<sub>K</sub>/F<sub>0</sub>) ... ）<br>
+      · 此为<strong>方法一的局限性</strong>，故教材提出方法二加以改进。
+    </div>
+
+    <div class="key-formula" style="margin-top:16px">
+      <div class="kf-label">推导完毕 · 两个核心公式</div>
+      <div class="kf-eq" style="font-size:22px">
+        F<sub>K</sub> = √(F<sub>0</sub>·F<sub>∞</sub>)<br>
+        c<sub>a</sub>/c<sub>m</sub> = √λ − 1
+      </div>
+      <div class="kf-note">均来源于两个等效静挠度条件的联立求解</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end steps-pane -->
+
+<!-- ════════ RIGHT: Canvas diagram ════════ -->
+<div class="canvas-pane">
+  <div class="canvas-title" id="canvasTitle">📈 F-f 弹性特性曲线</div>
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="cv"></canvas>
+  </div>
+  <div class="canvas-legend" id="canvasLegend">
+    <div class="leg-item"><div class="leg-line" style="background:#60a5fa"></div>主弹簧（斜率 c<sub>m</sub>）</div>
+    <div class="leg-item"><div class="leg-line" style="background:#34d399"></div>主+副弹簧（斜率 c<sub>m</sub>+c<sub>a</sub>）</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#f0b429"></div>关键工况点</div>
+  </div>
+</div>
+
+</div><!-- end main -->
+
+<!-- ── BOTTOM NAV ── -->
+<div class="nav-bar">
+  <button class="nav-btn prev" id="btnPrev" onclick="prev()" disabled>← 上一步</button>
+  <div class="progress"><div class="progress-fill" id="progFill" style="width:12.5%"></div></div>
+  <div class="step-counter" id="stepCounter">1 / 8</div>
+  <button class="nav-btn next" id="btnNext" onclick="next()">下一步 →</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const TOTAL = 8;
+let cur = 1;
+
+// Design parameters for diagram (λ=4 example)
+const F0=1.0, Finf=4.0, lam=Finf/F0;
+const FK = Math.sqrt(F0*Finf);  // = 2.0
+const ratio = Math.sqrt(lam);   // (cm+ca)/cm = 2, so ca/cm = 1
+const cm=1.0, ca=ratio-1.0;     // normalized: cm=1, ca=1
+
+// ═══════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════
+function gotoStep(n){
+  if(n<1||n>TOTAL) return;
+  cur=n;
+  for(let i=1;i<=TOTAL;i++){
+    const el=document.getElementById('s'+i);
+    if(!el)continue;
+    el.classList.remove('active','done','future');
+    if(i===cur) el.classList.add('active');
+    else if(i<cur) el.classList.add('done');
+    else el.classList.add('future');
+  }
+  // Scroll active into view
+  const active=document.getElementById('s'+cur);
+  if(active) active.scrollIntoView({behavior:'smooth',block:'nearest'});
+
+  // Update nav
+  document.getElementById('btnPrev').disabled = (cur<=1);
+  document.getElementById('btnNext').disabled = (cur>=TOTAL);
+  document.getElementById('btnNext').textContent = cur>=TOTAL ? '✓ 完成' : '下一步 →';
+  document.getElementById('stepCounter').textContent = cur+' / '+TOTAL;
+  document.getElementById('progFill').style.width = (cur/TOTAL*100)+'%';
+
+  // Update canvas
+  drawCanvas();
+}
+
+function next(){ gotoStep(cur+1); }
+function prev(){ gotoStep(cur-1); }
+
+function toggleStep(n){
+  if(n<=cur) gotoStep(n);
+}
+
+// ═══════════════════════════════════════════════════════
+// CANVAS DIAGRAM
+// ═══════════════════════════════════════════════════════
+function drawCanvas(){
+  const wrap=document.getElementById('canvasWrap');
+  const cv=document.getElementById('cv');
+  const W=wrap.clientWidth, H=wrap.clientHeight;
+  if(W<50||H<50)return;
+  cv.width=W; cv.height=H;
+  const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  if(cur<=1){
+    drawProblemCanvas(ctx,W,H);
+    document.getElementById('canvasTitle').textContent='📊 线性弹簧：偏频随载荷变化（n∝1/√F）';
+    document.getElementById('canvasLegend').innerHTML=
+      '<div class="leg-item"><div class="leg-line" style="background:#f87171"></div>线性弹簧（c恒定）</div>'+
+      '<div class="leg-item"><div class="leg-dot" style="background:#f0b429"></div>空载/满载工况</div>';
+  } else if(cur<=3){
+    drawFFCanvas(ctx,W,H,cur);
+    document.getElementById('canvasTitle').textContent='📈 F-f 弹性特性曲线（双弹簧悬架）';
+    document.getElementById('canvasLegend').innerHTML=
+      '<div class="leg-item"><div class="leg-line" style="background:#60a5fa"></div>主弹簧段（斜率c<sub>m</sub>）</div>'+
+      '<div class="leg-item"><div class="leg-line" style="background:#34d399"></div>主+副弹簧段（斜率c<sub>m</sub>+c<sub>a</sub>）</div>'+
+      '<div class="leg-item"><div class="leg-dot" style="background:#f0b429"></div>关键工况点</div>';
+  } else if(cur<=6){
+    drawCondCanvas(ctx,W,H,cur);
+    document.getElementById('canvasTitle').textContent='📈 设计条件 A / B 在 F-f 图上的含义';
+    document.getElementById('canvasLegend').innerHTML=
+      '<div class="leg-item"><div class="leg-dot" style="background:#60a5fa"></div>条件A：切入后=空载</div>'+
+      '<div class="leg-item"><div class="leg-dot" style="background:#34d399"></div>条件B：切入前=满载</div>';
+  } else {
+    drawFreqCanvas(ctx,W,H);
+    document.getElementById('canvasTitle').textContent='📊 偏频 n 随载荷 F 变化曲线（验证）';
+    document.getElementById('canvasLegend').innerHTML=
+      '<div class="leg-item"><div class="leg-line" style="background:#f87171"></div>线性弹簧（无副簧）</div>'+
+      '<div class="leg-item"><div class="leg-line" style="background:#34d399"></div>主副双弹簧（式7-4设计）</div>'+
+      '<div class="leg-item"><div class="leg-dot" style="background:#f0b429"></div>关键工况</div>';
+  }
+}
+
+// Background + axes helper
+function axes(ctx,W,H,xl,xr,yb,yt,ml,mr,mt,mb,xlab,ylab){
+  const pw=W-ml-mr, ph=H-mt-mb;
+  const px=x=>ml+(x-xl)/(xr-xl)*pw;
+  const py=y=>mt+ph-(y-yb)/(yt-yb)*ph;
+
+  ctx.fillStyle='#0b0f1a'; ctx.fillRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='#1a2845'; ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){
+    const x=xl+(xr-xl)*i/5;
+    ctx.beginPath();ctx.moveTo(px(x),mt);ctx.lineTo(px(x),mt+ph);ctx.stroke();
+    const y=yb+(yt-yb)*i/5;
+    ctx.beginPath();ctx.moveTo(ml,py(y));ctx.lineTo(ml+pw,py(y));ctx.stroke();
+  }
+  // axes
+  ctx.strokeStyle='#2a3a55'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(ml,mt);ctx.lineTo(ml,mt+ph);ctx.lineTo(ml+pw,mt+ph);ctx.stroke();
+  // labels
+  ctx.font='17px JetBrains Mono,monospace'; ctx.fillStyle='#4a6080'; ctx.textAlign='center';
+  ctx.fillText(xlab, ml+pw/2, H-6);
+  ctx.save();ctx.translate(10,mt+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylab,0,0);ctx.restore();
+
+  return {px,py,pw,ph};
+}
+
+// DIAGRAM 1: Problem - linear spring n vs F
+function drawProblemCanvas(ctx,W,H){
+  const {px,py}=axes(ctx,W,H,0,5,0,3.5,40,12,30,42,'载荷 F（倍）','偏频 n（倍）');
+  // n ∝ 1/√F  → n/n* = √(F0/F) = √(1/F) (normalized F0=1)
+  ctx.strokeStyle='#f87171'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let F=0.2;F<=5;F+=0.05){const n=1/Math.sqrt(F);if(F<0.25)ctx.moveTo(px(F),py(n));else ctx.lineTo(px(F),py(n));}
+  ctx.stroke();
+  // Curve label
+  ctx.font='17px JetBrains Mono,monospace'; ctx.fillStyle='#f87171'; ctx.textAlign='left';
+  ctx.fillText('n = n*·√(F₀/F)', px(0.5), py(1/Math.sqrt(0.5))-12);
+  // Empty load point
+  dot(ctx,px(F0),py(1),'#f0b429',6);
+  label(ctx,px(F0)+8,py(1)-10,'F₀, n*','#f0b429');
+  // Full load point (λ=4)
+  dot(ctx,px(Finf),py(0.5),'#f0b429',6);
+  label(ctx,px(Finf)+8,py(0.5)-8,'F∞=4F₀','#f0b429');
+  label(ctx,px(Finf)+8,py(0.5)+10,'n=0.5n*','#f87171');
+  // Drop line
+  ctx.strokeStyle='rgba(248,113,113,.3)'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+  ctx.beginPath();ctx.moveTo(px(F0),py(1));ctx.lineTo(px(Finf),py(0.5));ctx.stroke();
+  ctx.setLineDash([]);
+  // Annotation
+  ctx.font='bold 17px Noto Serif SC,serif'; ctx.fillStyle='rgba(248,113,113,.85)'; ctx.textAlign='center';
+  ctx.fillText('空载偏频 = 满载偏频×√λ = 2倍', W/2, H-8);
+}
+
+// DIAGRAM 2/3: F-f characteristic
+function drawFFCanvas(ctx,W,H,step){
+  const FMAX=5, fMAX=5;
+  const {px,py}=axes(ctx,W,H,0,FMAX,0,fMAX,40,12,30,42,'载荷 F','挠度 f');
+  // fK and key points
+  const fK=FK/cm, f0=F0/cm, finf_val=fK+(Finf-FK)/(cm+ca);
+
+  // Main spring segment (F ≤ FK)
+  ctx.strokeStyle='#60a5fa'; ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(px(0),py(0));ctx.lineTo(px(FK),py(fK));ctx.stroke();
+  ctx.font='16px JetBrains Mono,monospace'; ctx.fillStyle='rgba(96,165,250,.7)'; ctx.textAlign='right';
+  ctx.fillText('斜率=c_m',px(FK*0.5)-4,py(FK*0.5/cm)+12);
+
+  if(step>=2){
+    // Both springs segment (F > FK)
+    ctx.strokeStyle='#34d399'; ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(px(FK),py(fK));ctx.lineTo(px(FMAX),py(fK+(FMAX-FK)/(cm+ca)));ctx.stroke();
+    ctx.fillStyle='rgba(52,211,153,.7)'; ctx.textAlign='left';
+    ctx.fillText('斜率=c_m+c_a',px(FK*1.1)+4,py(fK+(FK*0.1)/(cm+ca))+15);
+    // Cut-in dot
+    dot(ctx,px(FK),py(fK),'#f0b429',7);
+    label(ctx,px(FK)+8,py(fK)-12,'F_K, f_K','#f0b429');
+    // Dashed reference lines
+    ctx.strokeStyle='rgba(240,180,41,.25)'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+    ctx.beginPath();ctx.moveTo(px(FK),py(0));ctx.lineTo(px(FK),py(fK));ctx.stroke();
+    ctx.beginPath();ctx.moveTo(px(0),py(fK));ctx.lineTo(px(FK),py(fK));ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if(step>=3){
+    // Empty load point
+    dot(ctx,px(F0),py(f0),'#60a5fa',6);
+    label(ctx,px(F0)-8,py(f0)-14,'F₀, f₀','#60a5fa');
+    // Full load point
+    dot(ctx,px(Finf),py(finf_val),'#34d399',6);
+    label(ctx,px(Finf)+6,py(finf_val)-12,'F∞, f∞','#34d399');
+  }
+}
+
+// DIAGRAM 4/5/6: Conditions A and B
+function drawCondCanvas(ctx,W,H,step){
+  const FMAX=5,fMAX=5;
+  const {px,py}=axes(ctx,W,H,0,FMAX,0,fMAX,40,12,30,42,'载荷 F','挠度 f');
+  const fK=FK/cm, f0=F0/cm, finf_val=fK+(Finf-FK)/(cm+ca);
+
+  // F-f curve
+  ctx.strokeStyle='rgba(96,165,250,.5)'; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(px(0),py(0));ctx.lineTo(px(FK),py(fK));ctx.stroke();
+  ctx.strokeStyle='rgba(52,211,153,.5)'; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(px(FK),py(fK));ctx.lineTo(px(FMAX),py(fK+(FMAX-FK)/(cm+ca)));ctx.stroke();
+
+  // Cut-in point
+  dot(ctx,px(FK),py(fK),'#f0b429',6);
+  label(ctx,px(FK)+7,py(fK)-10,'F_K','#f0b429');
+
+  if(step>=4){
+    // Condition A: horizontal line from f0 (=fK after) to F0
+    ctx.strokeStyle='rgba(96,165,250,.6)'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+    ctx.beginPath();ctx.moveTo(px(0),py(f0));ctx.lineTo(px(FK),py(f0));ctx.stroke();
+    ctx.setLineDash([]);
+    // Frequency equality arrows: fK_after (= FK/(cm+ca)) vs f0 (= F0/cm)
+    const fK_after=FK/(cm+ca);
+    // Note: fK_after = f0 (design condition A)
+    dot(ctx,px(F0),py(f0),'#60a5fa',7);
+    label(ctx,px(F0)-7,py(f0)-14,'F₀\nf₀=fc(空载)','#60a5fa');
+    // After cut-in equivalent: using combined stiffness at FK
+    dot(ctx,px(FK),py(fK_after),'#60a5fa',5); // dot at (FK, fK_after)
+    // Arrow showing equality
+    ctx.strokeStyle='rgba(96,165,250,.5)'; ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(px(FK),py(fK_after));ctx.lineTo(px(F0),py(f0));ctx.stroke();
+    ctx.font='bold 16px Noto Serif SC,serif';ctx.fillStyle='rgba(96,165,250,.9)';ctx.textAlign='center';
+    ctx.fillText('条件A: fc相等→n相等',(px(F0)+px(FK))/2,py(fK_after)-16);
+  }
+  if(step>=5){
+    // Condition B
+    ctx.strokeStyle='rgba(52,211,153,.6)'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+    ctx.beginPath();ctx.moveTo(px(0),py(fK));ctx.lineTo(px(FK),py(fK));ctx.stroke();
+    ctx.setLineDash([]);
+    dot(ctx,px(Finf),py(finf_val),'#34d399',7);
+    label(ctx,px(Finf)+6,py(finf_val)-12,'F∞','#34d399');
+    const finf_fc=Finf/(cm+ca);
+    // Note: fK = finf_fc (design condition B: FK/cm = F∞/(cm+ca))
+    ctx.font='bold 16px Noto Serif SC,serif';ctx.fillStyle='rgba(52,211,153,.9)';ctx.textAlign='center';
+    ctx.fillText('条件B: fc相等→n相等',px(Finf*0.6),py(fK)+18);
+  }
+  if(step>=6){
+    // FK = geometric mean annotation
+    ctx.font='bold 17px Noto Serif SC,serif';ctx.fillStyle='rgba(240,180,41,.9)';ctx.textAlign='center';
+    ctx.fillText('F_K=√(F₀·F∞)='+FK.toFixed(1)+' F单位',W/2,H-8);
+  }
+}
+
+// DIAGRAM 7/8: Frequency curve comparison
+function drawFreqCanvas(ctx,W,H){
+  const FMAX=4.5,nMAX=2.5;
+  const {px,py}=axes(ctx,W,H,0,FMAX,0,nMAX,40,12,30,42,'载荷 F（相对空载）','偏频 n（相对）');
+  // n* reference = n at F0 with cm = 1 (normalized)
+  const nStar=1.0;
+
+  // Linear spring (no auxiliary)
+  ctx.strokeStyle='rgba(248,113,113,.7)'; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let F=0.1;F<=FMAX;F+=0.05){
+    const n=nStar/Math.sqrt(F);
+    F<0.15?ctx.moveTo(px(F),py(n)):ctx.lineTo(px(F),py(n));
+  }
+  ctx.stroke();
+  ctx.font='16px JetBrains Mono,monospace'; ctx.fillStyle='rgba(248,113,113,.7)'; ctx.textAlign='right';
+  ctx.fillText('线性弹簧',px(1.5),py(nStar/Math.sqrt(1.5))-10);
+
+  // Two-spring system
+  ctx.strokeStyle='rgba(52,211,153,.9)'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  // Before cut-in: n = nStar/√F (main spring only)
+  for(let F=0.1;F<=FK+0.01;F+=0.05){
+    const n=nStar/Math.sqrt(F);
+    F<0.15?ctx.moveTo(px(F),py(n)):ctx.lineTo(px(F),py(n));
+  }
+  ctx.stroke();
+  // After cut-in: n = √((cm+ca)/cm) × nStar/√F = √λ × nStar/√(F) ... wait
+  // n(F) = (1/(2π))√((cm+ca)g/F) = (1/(2π))√(cm g/F)·√((cm+ca)/cm) = nStar_for_F × √ratio_stiff
+  // At F0: n_before = nStar, n_after = nStar × √(ratio_stiff) ... but with ratio_stiff = cm+ca/cm = √λ
+  // Actually for normalized: at F0 main spring gives n=1; after FK, stiffness = cm+ca = √λ·cm
+  // n(F>FK) = (1/(2π))√((cm+ca)·g/F) = √((cm+ca)/cm) · nStar / √(F) = √(√λ) · nStar/√F = λ^(1/4)/√F · nStar
+
+  // Hmm wait, I defined cm=1, ca=√λ-1, so cm+ca=√λ
+  // n(F) for F>FK = nStar × √(cm+ca) / √F = nStar × √(√λ) / √F = nStar × λ^(1/4) / √F
+  // At FK=√(F0·F∞)=√λ·F0=√λ (since F0=1):
+  //   n_after(FK) = nStar × λ^(1/4) / √(√λ) = nStar × λ^(1/4) / λ^(1/4) = nStar ✓ (condition A)
+  //   n_before(FK) = nStar / √FK = nStar / λ^(1/4)
+  // At F∞ = λ (=4):
+  //   n(F∞) = nStar × λ^(1/4) / √λ = nStar / λ^(1/4) ✓ (matches n_before(FK) = condition B)
+
+  const nlam=Math.pow(lam,0.25); // λ^(1/4) = 4^(1/4) = √2 ≈ 1.414
+  ctx.strokeStyle='rgba(52,211,153,.9)'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  let first2=true;
+  for(let F=FK;F<=FMAX;F+=0.05){
+    const n=nStar*nlam/Math.sqrt(F);
+    first2?ctx.moveTo(px(F),py(n)):ctx.lineTo(px(F),py(n));
+    first2=false;
+  }
+  ctx.stroke();
+
+  // Jump at FK
+  const nBefore=nStar/Math.sqrt(FK), nAfter=nStar*nlam/Math.sqrt(FK);
+  ctx.strokeStyle='rgba(240,180,41,.5)'; ctx.lineWidth=1.5; ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(px(FK),py(nBefore));ctx.lineTo(px(FK),py(nAfter));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font='15px JetBrains Mono,monospace';ctx.fillStyle='rgba(240,180,41,.8)';ctx.textAlign='left';
+  ctx.fillText('切入跳变',px(FK)+5,(py(nBefore)+py(nAfter))/2);
+
+  // Key points
+  dot(ctx,px(F0),py(nStar),'#f0b429',6);
+  label(ctx,px(F0)+7,py(nStar)-12,'空载 F₀','#f0b429');
+  dot(ctx,px(Finf),py(nStar*nlam/Math.sqrt(Finf)),'#34d399',6);
+  label(ctx,px(Finf)-7,py(nStar*nlam/Math.sqrt(Finf))+16,'满载 F∞','#34d399');
+
+  // Labels
+  ctx.font='16px JetBrains Mono,monospace'; ctx.fillStyle='rgba(52,211,153,.8)'; ctx.textAlign='left';
+  ctx.fillText('双弹簧（式7-4）',px(2.5),py(nStar*nlam/Math.sqrt(2.5))-12);
+
+  // Annotation
+  const dpLinear=nStar-nStar/Math.sqrt(Finf);
+  const dpDouble=nStar-nStar*nlam/Math.sqrt(Finf);
+  ctx.font='bold 16px Noto Serif SC,serif';ctx.fillStyle='rgba(52,211,153,.8)';ctx.textAlign='center';
+  ctx.fillText('空满载偏频差缩小至 λ^(1/4)-1 倍',W/2,H-8);
+}
+
+function dot(ctx,x,y,col,r){
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#0b0f1a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+}
+function label(ctx,x,y,text,col){
+  ctx.font='bold 16px JetBrains Mono,monospace';ctx.fillStyle=col;ctx.textAlign='left';
+  text.split('\n').forEach((t,i)=>ctx.fillText(t,x,y+i*14));
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT + RESIZE
+// ═══════════════════════════════════════════════════════
+let rt;
+window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawCanvas,80);});
+window.addEventListener('load',()=>{ gotoStep(1); });
+
+// Keyboard nav
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='Enter') next();
+  if(e.key==='ArrowLeft') prev();
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+if (e.key === 'F12' || 
+(e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+(e.ctrlKey && e.key === 'U') ||
+(e.ctrlKey && e.key === 'S')) {
+e.preventDefault();
+return false;
+}
+});
+
+</script>
+<script>
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F12' || 
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+        (e.ctrlKey && e.key === 'U') ||
+        (e.ctrlKey && e.key === 'S')) {
+      e.preventDefault();
+      return false;
+    }
+  });
+</script>
+
+</body>
+</html>
